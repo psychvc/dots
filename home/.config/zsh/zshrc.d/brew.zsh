@@ -5,16 +5,21 @@ alias bcu="brew cu"
 alias brewup="brew update && brew upgrade"
 alias caskup="brew cu -af"
 
-arch="$(get-arch)"
+system="$(uname -m)"
 # /opt/homebrew
 # eval $(/opt/homebrew/bin/brew shellenv)
 if is-mac; then
-	if test "$arch" = 'a64'; then
-        export HOMEBREW_PREFIX="/opt/homebrew";
-        export HOMEBREW_CELLAR="/opt/homebrew/Cellar";
-        export HOMEBREW_REPOSITORY="/opt/homebrew";
-        export PATH="/opt/homebrew/bin:/opt/homebrew/sbin${PATH+:$PATH}";
-        export MANPATH="/opt/homebrew/share/man${MANPATH+:$MANPATH}:";
-        export INFOPATH="/opt/homebrew/share/info:${INFOPATH:-}";
+	if test "$system" = 'x86_64'; then
+        export HOMEBREW_PREFIX="/usr/local";
+        export HOMEBREW_CELLAR="/usr/local/Cellar";
+        export HOMEBREW_REPOSITORY="/usr/local/homebrew";
+        fpath[1,0]="/usr/local/share/zsh/site-functions";
+        export FPATH;
+        eval "$(/usr/bin/env PATH_HELPER_ROOT="/usr/local" /usr/libexec/path_helper -s)"
+        #export PATH="/usr/local/bin:/usr/local/sbin${PATH+:$PATH}";
+        export MANPATH="/usr/local/share/man${MANPATH+:$MANPATH}:";
+        export INFOPATH="/usr/local/share/info:${INFOPATH:-}";
 	fi
 fi
+
+

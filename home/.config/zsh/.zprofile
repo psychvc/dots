@@ -1,5 +1,6 @@
 #!/bin/zsh
 
+
 #################################################################
 # NOTE: Executes commands at login pre-zshrc.
 #############################################################
@@ -92,8 +93,34 @@ typeset -gU cdpath fpath mailpath path
 
 # Set the list of directories that Zsh searches for programs.
 path=(
+  /opt/X11/bin
   ~/bin
   /usr/local/{bin,sbin}
+  /usr/local/opt/curl/bin
+  /usr/local/opt/icu4c@78/bin
+  /usr/local/opt/libtool/bin
+  /usr/local/opt/m4/bin
+  /usr/local/opt/ncurses/bin
+  /usr/local/opt/sqlite/bin
+  /usr/local/opt/tcl-tk@8/bin
+  /usr/local/opt/unzip/bin
+  /usr/local/Library/Homebrew/vendor/portable-ruby/current/bin
+  /usr/local/opt/gawk/libexec/gnubin
+  /usr/local/opt/coreutils/libexec/gnubin
+  /usr/local/opt/findutils/libexec/gnubin
+  /usr/local/opt/gnu-sed/libexec/gnubin
+  /usr/local/opt/gnu-tar/libexec/gnubin
+  /usr/local/opt/gnu-units/libexec/gnubin
+  /usr/local/opt/gnu-which/libexec/gnubin
+  /usr/local/opt/grep/libexec/gnubin
+  /usr/local/opt/make/libexec/gnubin
+  /usr/local/opt/python/libexec/bin
+  /usr/local/opt/util-linux/bin
+  /usr/local/opt/util-linux/sbin
+  /Applications/iTerm.app/Contents/MacOS
+  /Users/ladmin/.docker/bin
+  /Users/ladmin/.cargo/bin
+  /Users/ladmin/.local/bin
   $path
 )
 
@@ -271,3 +298,5 @@ fi
 #################################################################
 
 export SHELL_SESSIONS_DISABLE=1
+
+export PATH=$path/bin:${PATH}

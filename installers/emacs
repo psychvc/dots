@@ -7,11 +7,11 @@ dotheader "SETTING UP EMACS.."
 require_installer package-manager
 
 function install_emacs() {
-  if ! brew_is_tapped "d12frosted/emacs-plus"; then
-    brew_tap d12frosted/emacs-plus
+  if ! brew_is_tapped "d12frosted/homebrew-emacs-plus"; then
+    brew_tap d12frosted/homebrew-emacs-plus
   fi
 
-  brew_install emacs-plus
+  brew_install emacs-plus@30
   ln -sf /usr/local/opt/emacs-plus/Emacs.app /Applications/Emacs.app
 }
 
@@ -29,7 +29,7 @@ function install_doom_dependencies() {
 
 function install_xterm_24bit_term_info() {
   if [ ! -d ~/.terminfo ]; then
-    tic -x -o ~/.terminfo "$(dotfiles_location)/terminfo/terminfo-24bit.src"
+    tic -x -o ~/.terminfo "$(dotfiles_location)/misc/terminfo/terminfo-24bit.src"
   fi
 }
 

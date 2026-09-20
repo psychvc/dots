@@ -50,7 +50,6 @@ source_confd "$XDG_CONFIG_HOME/zsh/zshrc.d"
 
 if [ ! -f ~/.config/dotfiles/rbenv ]; then
   export PATH="$HOME/.rvm/bin:$PATH"
-  [ -f ~/.rvm/scripts/rvm ] && source ~/.rvm/scripts/rvm
 fi
 
 # if using nvm, this will generate error
@@ -63,29 +62,23 @@ fi
 # # done profiling
 # [[ $ZPROF != true ]] || { unset ZPROF && zprof }
 
-
-
-
 #######################################################
 # note: MATTRC - PLUGINS ##############################
 #######################################################
 
-# PZ_PLUGIN_HOME="${ZDOTDIR:-$HOME/.config/zsh}/plugins"
-# [[ -d $PZ_PLUGIN_HOME/pz ]] ||
-#   git clone --depth=1 --recursive https://github.com/mattmc3/pz.git $PZ_PLUGIN_HOME/pz
-# source $PZ_PLUGIN_HOME/pz/pz.zsh
+PZ_PLUGIN_HOME="${ZDOTDIR:-$HOME/.config/zsh}/plugins"
+[[ -d $PZ_PLUGIN_HOME/pz ]] ||
+   git clone --depth=1 --recursive https://github.com/mattmc3/pz.git $PZ_PLUGIN_HOME/pz
+ source $PZ_PLUGIN_HOME/pz/antidote.zsh
 
 # # source prezto
 # pz source sorin-ionescu/prezto
-
-
 
 # # local secrets and settings
 # [[ -f $DOTFILES.local/zsh/zshrc.local.zsh ]] && . $DOTFILES.local/zsh/zshrc.local.zsh
 
 # # done profiling
 # [[ $ZPROF != true ]] || { unset ZPROF && zprof }
-
 
 #######################################################
 # note: luke ##########################################
@@ -100,67 +93,72 @@ fi
 # stty stop undef		# Disable ctrl-s to freeze terminal.
 # setopt interactive_comments
 
-
 # # Load aliases and shortcuts if existent.
 # [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/shell/shortcutrc" ] && source "${XDG_CONFIG_HOME:-$HOME/.config}/shell/shortcutrc"
 # [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/shell/aliasrc" ] && source "${XDG_CONFIG_HOME:-$HOME/.config}/shell/aliasrc"
 # [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/shell/zshnameddirrc" ] && source "${XDG_CONFIG_HOME:-$HOME/.config}/shell/zshnameddirrc"
 
 # # Basic auto/tab complete:
-# autoload -U compinit
-# zstyle ':completion:*' menu select
-# zmodload zsh/complist
-# compinit
-# _comp_options+=(globdots)		# Include hidden files.
+autoload -U compinit
+zstyle ':completion:*' menu select
+zmodload zsh/complist
+compinit
+_comp_options+=(globdots)		# Include hidden files.
 
-# # vi mode
-# bindkey -v
-# export KEYTIMEOUT=1
+# vi mode
+bindkey -v
+export KEYTIMEOUT=1
 
 # # Use vim keys in tab complete menu:
-# bindkey -M menuselect 'h' vi-backward-char
-# bindkey -M menuselect 'k' vi-up-line-or-history
-# bindkey -M menuselect 'l' vi-forward-char
-# bindkey -M menuselect 'j' vi-down-line-or-history
-# bindkey -v '^?' backward-delete-char
+bindkey -M menuselect 'h' vi-backward-char
+bindkey -M menuselect 'k' vi-up-line-or-history
+bindkey -M menuselect 'l' vi-forward-char
+bindkey -M menuselect 'j' vi-down-line-or-history
+bindkey -v '^?' backward-delete-char
 
-# # Change cursor shape for different vi modes.
-# function zle-keymap-select () {
-#     case $KEYMAP in
-#         vicmd) echo -ne '\e[1 q';;      # block
-#         viins|main) echo -ne '\e[5 q';; # beam
-#     esac
-# }
-# zle -N zle-keymap-select
-# zle-line-init() {
-#     zle -K viins # initiate `vi insert` as keymap (can be removed if `bindkey -V` has been set elsewhere)
-#     echo -ne "\e[5 q"
-# }
-# zle -N zle-line-init
-# echo -ne '\e[5 q' # Use beam shape cursor on startup.
-# preexec() { echo -ne '\e[5 q' ;} # Use beam shape cursor for each new prompt.
+# Change cursor shape for different vi modes.
+function zle-keymap-select () {
+     case $KEYMAP in
+         vicmd) echo -ne '\e[1 q';;      # block
+         viins|main) echo -ne '\e[5 q';; # beam
+     esac
+ }
+ zle -N zle-keymap-select
+ zle-line-init() {
+     zle -K viins # initiate `vi insert` as keymap (can be removed if `bindkey -V` has been set elsewhere)
+     echo -ne "\e[5 q"
+ }
+ zle -N zle-line-init
+ echo -ne '\e[5 q' # Use beam shape cursor on startup.
+ preexec() { echo -ne '\e[5 q' ;} # Use beam shape cursor for each new prompt.
 
 # # Use lf to switch directories and bind it to ctrl-o
-# lfcd () {
-#     tmp="$(mktemp)"
-#     lf -last-dir-path="$tmp" "$@"
-#     if [ -f "$tmp" ]; then
-#         dir="$(cat "$tmp")"
-#         rm -f "$tmp" >/dev/null
-#         [ -d "$dir" ] && [ "$dir" != "$(pwd)" ] && cd "$dir"
-#     fi
-# }
-# bindkey -s '^o' 'lfcd\n'
+ lfcd () {
+     tmp="$(mktemp)"
+     lf -last-dir-path="$tmp" "$@"
+     if [ -f "$tmp" ]; then
+         dir="$(cat "$tmp")"
+         rm -f "$tmp" >/dev/null
+         [ -d "$dir" ] && [ "$dir" != "$(pwd)" ] && cd "$dir"
+     fi
+ }
+bindkey -s '^o' 'lfcd\n'
 
-# bindkey -s '^a' 'bc -lq\n'
+bindkey -s '^a' 'bc -lq\n'
 
-# bindkey -s '^f' 'cd "$(dirname "$(fzf)")"\n'
+bindkey -s '^f' 'cd "$(dirname "$(fzf)")"\n'
 
-# bindkey '^[[P' delete-char
+bindkey '^[[P' delete-char
 
 # # Edit line in vim with ctrl-e:
-# autoload edit-command-line; zle -N edit-command-line
-# bindkey '^e' edit-command-line
+autoload edit-command-line; zle -N edit-command-line
+bindkey '^e' edit-command-line
 
-# # Load syntax highlighting; should be last.
-# source /usr/share/zsh/plugins/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh 2>/dev/null
+POWERLEVEL9K_MODE='nerdfont-complete'
+
+# Load syntax highlighting; should be last.
+
+source /usr/share/zsh/plugins/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh 2>/dev/null
+
+[ -f /usr/local/etc/profile.d/autojump.sh ] && . /usr/local/etc/profile.d/autojump.sh
+

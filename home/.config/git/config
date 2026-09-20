@@ -162,3 +162,5 @@
 	writecommitGraph = true
 [init]
 	defaultBranch = molleweide
+[credential "https://git.heroku.com"]
+	helper = !heroku git:credentials

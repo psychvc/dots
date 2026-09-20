@@ -5,7 +5,7 @@ alias mm="man man"
 alias tt="ttyper"
 
 # alias dbm="rake db:migrate && RAILS_ENV=test rake db:migrate"
-alias j=z # I'm used to autojump 'j' vs fasd 'z'
+#alias j=z # I'm used to autojump 'j' vs fasd 'z'
 alias less="less -r"
 # alias sketch="magick $1 \( -clone 0 -negate -blur 0x5 \) -compose colordodge -composite -modulate 100,0,100 -auto-level $2"
 # alias srync="rsync -vrazh"
@@ -50,7 +50,7 @@ function ranger {
         cd -- "$(cat "$tempfile")" || return
     fi
     command rm -f -- "$tempfile" 2>/dev/null
-}
+v}
 
 # ======== VIM ALIASES ===========
 
@@ -327,7 +327,7 @@ alias pu=pushd
 alias ZZ=exit
 
 # # more ways to ls
-alias ll='ls -lFh'
+#alias ll='ls -lFh'
 # alias l='ls -F'
 alias drs="dirs -v"
 alias l="ls -la"
@@ -342,17 +342,17 @@ alias te="$EDITOR"
 alias ide="$VISUAL"
 
 # # network
-# alias ip="dig +short myip.opendns.com @resolver1.opendns.com"
-# alias iplocal="ifconfig | grep -Eo 'inet (addr:)?([0-9]*\.){3}[0-9]*' | grep -Eo '([0-9]*\.){3}[0-9]*' | grep -v '127.0.0.1'"
-# alias dnsflush="dscacheutil -flushcache && killall -HUP mDNSResponder"
+alias ip="dig +short myip.opendns.com @resolver1.opendns.com"
+alias iplocal="ifconfig | grep -Eo 'inet (addr:)?([0-9]*\.){3}[0-9]*' | grep -Eo '([0-9]*\.){3}[0-9]*' | grep -v '127.0.0.1'"
+alias dnsflush="dscacheutil -flushcache && killall -HUP mDNSResponder"
 alias speedtest="wget -O /dev/null http://speed.transip.nl/10mb.bin"
-# alias pinging="command ping"
+alias pinging="command ping"
 
 # # other aliases
 # alias tarls="tar -tvf"
 # alias untar="tar -xf"
-# alias biggest='du -s ./* | sort -nr | awk '\''{print $2}'\'' | xargs du -sh'
-# alias dux='du -x --max-depth=1 | sort -n'
+alias biggest='du -s ./* | sort -nr | awk '\''{print $2}'\'' | xargs du -sh'
+alias dux='du -x --max-depth=1 | sort -n'
 # alias path='echo -e ${PATH//:/\\n}'
 # alias linecount="grep -c '^'"
 # alias ds="date +%Y%m%d"
@@ -365,4 +365,7 @@ alias speedtest="wget -O /dev/null http://speed.transip.nl/10mb.bin"
 # alias duf='du -sh *'
 
 # # auto-orient images based on exif tags
-# alias autorotate="jhead -autorot"
+alias autorotate="jhead -autorot"
+
+alias path='printf "%b\n" "${PATH//:/\\n}"'
+alias aliases="alias | sed 's/=.*//'"

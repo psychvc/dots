@@ -19,6 +19,6 @@ fi
 # fi
 
 # # TODO: mv this
-source "$HOME/.cargo/env"
+source "$HOME/.local/share/cargo/env"
 
-# # export TERMINFO=/usr/lib/terminfo
+export TERMINFO=/usr/share/terminfo

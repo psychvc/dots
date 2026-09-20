@@ -22,3 +22,25 @@
 [submodule "personal"]
 	path = personal
 	url = git@github.com:molleweide/personal.git
+[submodule "home/.config/molleweide-nvim"]
+	path = home/.config/molleweide-nvim
+	url = https://github.com/molleweide/mollew-config.nvim.git
+[submodule "home/.config/nvim"]
+	path = home/.config/nvim
+	url = https://github.com/molleweide/cheovim.git
+[submodule "home/.config/doom-nvim"]
+	path = home/.config/doom-nvim
+	url = https://github.com/molleweide/doom-nvim.git
+[submodule "home/.config/chad-nvim"]
+	path = home/.config/chad-nvim
+	url = https://github.com/molleweide/NvChad.git
+[submodule "home/.config/neovhy-nvim"]
+	path = home/.config/neovhy-nvim
+	url = https://github.com/molleweide/neovhy.git
+[submodule "home/.config/komonad"]
+        path = home/.config/komonad
+        url = https://github.com/molleweide/kmonad-layout.git
+
+[submodule "home/.config/kmonad"]
+	path = home/.config/kmonad
+	url = https://github.com/molleweide/kmonad-layout.git
