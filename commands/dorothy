@@ -378,7 +378,8 @@ function dorothy_() (
 	__source 'sources/styles.bash'
 
 	# adjust path for determined (including user defined) DOROTHY, as well as standard DOROTHY XDG location (in case user ever changes DOROTHY location)
-	PATH="$DOROTHY/user/commands:$XDG_CONFIG_HOME/dorothy/commands:$DOROTHY/commands:$XDG_CONFIG_HOME/dorothy/commands:$XDG_BIN_HOME:$PATH"
+	PATH="$DOROTHY/commands:$XDG_BIN_HOME:$PATH"
+        #PATH="$DOROTHY/user/commands:$XDG_CONFIG_HOME/dorothy/commands:$DOROTHY/commands:$XDG_CONFIG_HOME/dorothy/commands:$XDG_BIN_HOME:$PATH"
 
 	# ensure state is considered a directory and not a file, by creating it as a directory if it doesn't exist
 	__mkdirp "$XDG_STATE_HOME/dorothy"
