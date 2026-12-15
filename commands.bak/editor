@@ -1,0 +1,390 @@
+#!/usr/bin/env bash
+
+# echo-style --dim='Press [ctrl+d] to submit:'; read -p '' -d $'\004'; echo-escape-special -- "$REPLY"
+
+# echo-style --dim='Press ' --key='CTRL+D' --dim=' to submit:'; read -p '' -d $'\004'; echo-escape-special -- "$REPLY"
+
+# NOTE:
+# echo-clear-lines: clear N lines
+
+# TODO:
+# - (x) capture keys correctly
+# - prevent escape chars from being outputted to screen.
+#     a. put codes into vars
+#     b. create basic helper funcs for codes.
+#     c. separate text_input helpers from ansi helpers
+#     d. combine them into the final key_bind funcs
+# - track and columns
+# - move ansi vars and helpers to its own source file.
+# - Let tty handle buffer.
+#   I can just use a command to capture the current terminal output,
+#   or current line, so I dont need to track a buffer multiline string.
+
+# TODO:
+# - wrap all codes in vars
+# - make test functions for each
+# - run test functions on my key bindings.
+
+# -----
+
+# Start of ANSI escape = \033
+#
+# https://espterm.github.io/docs/VT100%20escape%20codes.html
+# https://gist.github.com/fnky/458719343aabd01cfb17a3a4f7296797
+
+# \033[2K	Clear entire current line
+# \033[0K	Clear from cursor to end of line
+# \033[1K	Clear from start of line to cursor
+# \033[G	Move cursor to the beginning of the line
+
+# \033[1D moves the cursor one position left.
+# \033[2K clears the current character under the cursor.
+
+# =======================================================
+# =======================================================
+# =======================================================
+# =======================================================
+# ANSI vars
+
+# cursorup(n) CUU       Move cursor up n lines                 ^[[<n>A
+# cursordn(n) CUD       Move cursor down n lines               ^[[<n>B
+# cursorrt(n) CUF       Move cursor right n lines              ^[[<n>C
+# cursorlf(n) CUB       Move cursor left n lines               ^[[<n>D
+# cursorhome            Move cursor to upper left corner       ^[[H
+# cursorhome            Move cursor to upper left corner       ^[[;H
+# cursorpos(v,h) CUP    Move cursor to screen location v,h     ^[[<v>;<h>H
+# hvhome                Move cursor to upper left corner       ^[[f
+# hvhome                Move cursor to upper left corner       ^[[;f
+# hvpos(v,h) CUP        Move cursor to screen location v,h     ^[[<v>;<h>f
+# index IND             Move/scroll window up one line         ^[D
+# revindex RI           Move/scroll window down one line       ^[M
+# nextline NEL          Move to next line                      ^[E
+# savecursor DECSC      Save cursor position and attributes    ^[7
+# restorecursor DECSC   Restore cursor position and attributes ^[8
+
+# clear_line_from_cursor_right="^[[K"
+# clear_line_from_cursor_riht="^[[0K"
+# clear_line_from_cursor_left="^[[1K"
+# clear_entire_line="^[[2K"
+
+# cleareos ED0          Clear screen from cursor down          ^[[J
+# cleareos ED0          Clear screen from cursor down          ^[[0J
+# clearbos ED1          Clear screen from cursor up            ^[[1J
+# clearscreen ED2       Clear entire screen                    ^[[2J
+
+# =======================================================
+# =======================================================
+# =======================================================
+# =======================================================
+
+# keys
+# up=$'\e[A'
+# down=$'\e[B'
+# right=$'\e[C'
+# left=$'\e[D'
+# newline=$'\n'
+# tab=$'\t' \
+#   backspace=$'\b'*
+# backspace_hex
+# carriage_return=$'\r'
+# escape=$'\e'
+# home=$'\e[H'
+
+# =======================================================
+# versions
+
+# # Basic read multiline, wo/nav
+# function v1() {
+#   echo "Press CTRL+D to submit:"
+#   input=""
+#   while IFS= read -e line; do
+#     input+="$line"$'\n'
+#   done
+#   echo "Captured input:"
+#   echo "$input"
+# }
+
+# Use read key
+function v2() {
+  echo "Press CTRL+D to submit:"
+  local input="" current_line=""
+
+  # =======================================================
+  # ANSI helpers
+
+  # Eg. clear single char should only be responsible for clearing one single char.
+  #
+  # printf '\033[1A' # Move cursor up one line
+  # printf '\033[5D' # Move cursor left 5 characters
+  # printf '\033[P'  # Delete character at cursor position
+
+  function clear_before_cursor() {
+    printf "\033[1K"
+  }
+
+  function clear_after_cursor() {
+    printf "\033[K"
+  }
+
+  function clear__n_chars_backwards() {
+    local n=$1 # Number of characters to clear
+    for ((i = 0; i < n; i++)); do
+      printf "\033[1D\033[2K" # Move backward and clear the character
+    done
+  }
+
+  function move__n_chars_backwards() {
+    local n=$1 # Number of characters to clear
+
+    # # method 1
+    # for ((i = 0; i < n; i++)); do
+    #   printf "\033[1D" # Move backward and clear the character
+    # done
+
+    # method 2
+    printf '\033[%sD' "$n"
+
+    # if back
+    #   ...
+    # if forward
+    #   ...
+    # if up
+    #   ...
+    # if down
+    #   ...
+  }
+
+  # =======================================================
+  # string buffer helpers
+
+  # Eg. backspace should trim one char from buffer
+  function buffer_rm_chars() {
+    :
+  }
+
+  # ===
+  # tput helpers
+
+  # This will need modifications. Apparently when moving the cursor you can
+  # read the line to which it is moving (kinda).
+  function get_line_at_cursor() {
+    # Save the current cursor position
+    tput sc
+
+    # Move the cursor up 1 line (change based on your cursor position)
+    tput cuu1
+
+    # Capture the current line into a variable
+    input=""
+    IFS= read -r input # Read the line (assuming it's not too long)
+    echo "Captured line: '$input'"
+
+    # Restore the cursor position
+    tput rc
+  }
+
+  # =======================================================
+  # key handlers
+  #
+  # Eg. backspace should call both `ansi_mv -1` AND `buffer_rm_chars 1`
+  #
+  # NOTE: Each special key handler need to do a basic call to `ansi_rm n`
+  # depending on the length of the outputted chars so that I know for sure
+  # that I have a clean handling of ANSI codes before I can start working on
+  # the text editing.
+
+  # - (x) moves cursor back
+  # - ( ) fix garbage added at the end.
+  # - ( )
+  # solution:
+  # - clear line
+  # - put current line back.
+  function handle_left() {
+    # move__n_chars_backwards 8
+    #
+
+    # tput cub 5         # Move cursor back 5 spaces
+    # echo -ne "\033[4h" # Enable insert mode
+    # echo -n "My "      # Insert "My "
+    # echo -ne "\033[4l" # Disable insert mode
+
+    # I should only clear after cursor instead
+    # clear_before_cursor
+    clear_after_cursor
+
+    local pre="${current_line%${current_line: -1}}"
+    local post="${current_line: -1}"
+
+    # echo -ne "\r${current_line}" # Output current input (without the deleted character)
+    echo -ne "\r${pre}" # Output current input (without the deleted character)
+
+    tput cub 1
+
+    echo -ne "\033[4h" # Enable insert mode
+    echo -n "$post"      # Insert "My "
+    echo -ne "\033[4l" # Disable insert mode
+
+    # removes the last character from the variable input.
+    # input="${input%${input: -1}}"
+
+    # echo -ne "\r$input" # Output current input (without the deleted character)
+  }
+
+  # Explanation: There is now ANSI code for removing only one single char.
+  # 1. What we do is clear line
+  # 2. Trim the current line string.
+  # 3. Replace line with \r
+  # (*) The reason why all escape chars are being removed is because they are
+  #     not stored in the current line var.
+  #
+  # KEEP TEXT AFTER CURSOR:
+  # - track the lengh of the line
+  # - replace the line and remove only the char at position.
+  # - and move the cursor to [pos-1]
+  function handle_backspace() {
+    # clear__n_chars_backwards 1
+    clear_before_cursor
+
+    current_line="${current_line%${current_line: -1}}"
+
+    # -n: prevent adding new line
+    # -e: interpret escape chars
+    # \r: carriage return - anything printed after \r overwrites the current line.
+    echo -ne "\r${current_line}" # Output current input (without the deleted character)
+
+    # the cursor is "kept" but this char seems to take place infron
+    # echo -n "X"
+
+    # printf "\033[1D\033[2K" # Move backward and clear the character
+  }
+
+  # =======================================================
+  # Handle input loop
+
+  # stty -echo -icanon
+  while IFS= read -r -n1 char; do
+
+    # NOTE: Because im reading each char one by one I nead to handle the length
+    # of escape codes
+
+    # TODO: Handle <tab>
+
+    # NOTE: The issue is that since chars are read one by one, ansi codes
+    # dont get captured unless we read the following chars and store in var.
+
+    local key='' extra_chars=''
+    if [[ -z $char ]]; then
+      # read -n1 treats Enter as an empty input ("") instead of "$'\n'"
+      # TODO: reset current line variable
+      echo "prev line: $current_line"
+      current_line=""
+      key="return"
+    elif [[ $char == $'\e'* ]]; then
+
+      # =======================================================
+      # Handle multi char ANSI escapes
+
+      # A. explicitly check for codes
+      # read -r -n2 rest # Read next two characters
+      # echo "_rest: {$rest} {${#rest}}"
+
+      # B. loop capture rest | Is the timeout really needed.
+      while IFS= read -r -n1 -t 0.01 next_char; do # Try reading extra characters with a small timeout
+        extra_chars+="$next_char"
+      done
+      # echo "_rest: {$extra_chars} {${#extra_chars}}"
+      if [[ -z $extra_chars ]]; then
+        key="esc"
+      else
+        case "$extra_chars" in
+        '[A'*)
+          key="up"
+          ;;
+        '[B'*)
+          key="down"
+          ;;
+        '[C'*)
+          key="right"
+          ;;
+        '[D'*)
+          key="left"
+          handle_left
+          ;;
+        esac
+      fi
+
+    else
+      # =======================================================
+      # Handle single code chars, including, eg backspace ($'\b')
+      case "$char" in
+      $'\x7f' | $'\b')
+        key="backspace"
+        handle_backspace
+        ;;
+      $'\n')
+        key="return"
+        echo "<ret>"
+        ;;
+      *)
+        key="$char"
+        input+="$char" # This is where standard keys are capture to input string
+        current_line+="$char"
+        ;;
+      esac
+    fi
+
+    # echo "<$key>"
+
+  done
+
+  # stty echo icanon
+
+  echo
+  echo "Captured input:"
+  echo "$input"
+}
+
+# function v3() {
+#   echo-style --dim='Press ' --key='CTRL+D' --dim=' to submit.'
+#   history -w
+#   history -c
+#   read -i $'brew\ndownload\neval\napt' -p '' -d $'\004'
+#   history -r
+#   echo-escape-special -- "$REPLY"
+# }
+
+# function v4() {
+#   echo "Press CTRL+D to submit:"
+#   input=""
+#   :
+#   # NOTE: okay so it is possible to do this but I need to do this in a much
+#   # more controlled fashion. I need to look at the read-key command and
+#   #
+#   # TEST: brainstorm
+#
+#   function add {
+#     local input="$1"
+#     if [[ -z $input ]]; then
+#       input=$'\n'
+#     fi
+#     if [[ $input == $'\e' || $input == $'\n' ]]; then
+#       flush
+#     fi
+#     # if __discard_key_if_line_buffer_enter; then
+#     # 	if [[ $option_keep_line_buffer_newlines == 'yes' ]]; then
+#     # 		printf '%s\n' 'line-buffer'
+#     # 	fi
+#     # 	last_key="$input"
+#     # 	input=''
+#     # fi
+#     #printf 'input: %q\tinputs: %q\n' "$input" "$inputs"
+#     inputs+="$input"
+#   }
+#
+#   while IFS= read -r -n1 char; do
+#     add "$char"
+#
+#   done
+# }
+
+v2

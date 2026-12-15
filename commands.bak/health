@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+
+function health_() (
+  source "$DOROTHY/sources/bash.bash"
+  # source "$DOROTHY/sources/stdinargs.bash"
+
+  # =====================================
+  # Arguments
+
+  function help {
+    cat <<-EOF >/dev/stderr
+			ABOUT:
+			Diagnose the health status of your shell environment.
+
+			USAGE:
+			health <action>
+
+			ACTIONS:
+			health env|environment
+
+			    Analyzes which env vars in the users config can be purged and offloaded to dorothy.
+			    Solution: In SEC the users env is loaded before dorothy tries to add additional
+			    env vars. Take the users env, and parse all env vars and check which
+			    can be found in the SEC command.
+
+			health compat
+
+			    Check that codebase conforms to certain specs. Eg. is compatible with
+			    pattern X.
+
+		EOF
+    if [[ $# -ne 0 ]]; then
+      echo-error "$@"
+    fi
+    return 22 # EINVAL 22 Invalid argument
+  }
+
+  local action=''
+  while [[ $# -ne 0 ]]; do
+    item="$1"
+    shift
+    case "$item" in
+    '--help' | '-h') help ;;
+    'env' | 'environment')
+      action='diagnose_environment'
+      break
+      ;;
+    *) help "An unrecognized argument was provided" ;;
+    esac
+  done
+
+
+	function act_diagnose_environment {
+	  # TODO: basically modify the `setup-environment-commands` to spit out
+	  # only the diff between [user] and [core]
+	  # TODO: Make a nice prompt
+	  :
+	}
+
+)
+
+# fire if invoked standalone
+if [[ $0 == "${BASH_SOURCE[0]}" ]]; then
+  health_ "$@"
+fi

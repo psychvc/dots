@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+
+# ============================================
+# TESTS FOR `MAKE_WEB_SHORTCUT`
+
+function make_web_shortcut_test() (
+	source "$DOROTHY/sources/bash.bash"
+	echo-segment --h1="TEST: $0"
+	echo-segment --g1="TEST: $0"
+	return 0
+)
+# =====================================
+# MAIN COMMAND `MAKE-WEB-SHORTCUT`
+
+function make_web_shortcut() (
+	source "$DOROTHY/sources/bash.bash"
+
+	function help {
+		cat <<-EOF >/dev/stderr
+			      USAGE:
+			        make-web-shortcut ...
+
+			      DESCRIPTION:
+			        ...
+
+		EOF
+		if test "$#" -ne 0; then
+			echo-error "$@"
+		fi
+		return 22 # EINVAL 22 Invalid argument
+	}
+
+	# =====================================
+
+	local path data='' app_id=''
+
+	path="/home/molleweide/.config/dorothy/testing/$1.Desktop"
+
+	if [ "$#" -ne 2 ]; then
+		echo "Illegal number of parameters. Usage : createUrlShortcut Name Url FileBaseName"
+	fi
+
+	app_id="$(
+		uuidgen | head -c 8
+	)"
+
+	# #!/usr/bin/env xdg-open
+	# [Desktop Entry]
+	# Version=1.0
+	# Terminal=false
+	# Type=Application
+	# Name=ChatGPT
+	# Exec=/opt/brave.com/brave/brave-browser --profile-directory=Default --app-id=jckaldkomadaenmmgladeopgmfbahfjm
+	# Icon=brave-jckaldkomadaenmmgladeopgmfbahfjm-Default
+	# StartupWMClass=crx_jckaldkomadaenmmgladeopgmfbahfjm
+
+	# TODO: ask in community how to configure the desktop
+	# file
+	#
+	# My goal:
+	# I want to create a script that allows me to create .desktop
+	# standalone apps of websites with brave.
+	#
+	# I can see that if I save a website on ubuntu, they follow this format.
+	#
+	# Question:
+	#
+	# What does the --app-id point and the StartupWMClass point to so
+	# that I can set it up myself by passing a URL to a bash script?
+	#
+	# Also I want to set this up myself so that I can backup all my
+	# standalone web apps easilly
+
+	# TODO: ask in community how to configure the desktop
+	# file
+
+	data=$(
+		cat <<-EOF
+			#!/usr/bin/env xdg-open
+			[Desktop Entry]
+			Version=1.0
+			Terminal=false
+			Type=Application
+
+			Name=$1
+			URL=$2
+			Icon=text-html"
+
+			Exc=???
+			StartupWMClass=???
+		EOF
+	)
+
+	echo "$data" >"$path"
+
+	# =====================================
+	# Action
+
+	# if test -z "$action"; then
+	#   help "No <new_name> provided."
+	# else
+	#   :
+	# fi
+)
+
+# Fire if invoked standalone
+if test "$0" = "${BASH_SOURCE[0]}"; then
+	make_web_shortcut "$@"
+fi

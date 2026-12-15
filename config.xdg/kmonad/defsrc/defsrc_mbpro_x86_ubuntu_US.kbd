@@ -1,0 +1,8 @@
+;; Macbook pro intel (x86) running ubuntu with US keyboard
+
+(defsrc
+  q    w    e    r    t         y    u    i    o    p
+  a    s    d    f    g         h    j    k    l    ;
+  lsft z    x    c    v         n    m    ,    .    /
+            lalt lmet      spc       rmet ralt
+)

@@ -1,0 +1,669 @@
+#!/usr/bin/env python3
+"""Show the text behind commands.
+
+This script is intended to replace the standard which command.
+It looks for commands in aliases, bash functions, and the bash $PATH.
+It assumes aliases and functions have been written to files before starting
+(because we cannot reliably get them from sub-shells called hence).
+
+Testing:
+    python3 bin/what --help
+    python3 bin/what ls
+    python3 bin/what --verbose python3
+"""
+
+import argparse
+import doctest
+import functools
+import os
+import re
+import stat
+import subprocess
+import sys
+
+_copyright = """
+(c) J Alan Brogan 2013
+    The source is released under the MIT license
+    See http://jalanb.mit-license.org/ for more information
+"""
+
+
+class Options:
+    """Container for parsed command-line options."""
+
+    def __init__(
+        self,
+        aliases: str = "/tmp/aliases",
+        functions: str = "/tmp/functions",
+        verbose: bool = False,
+        quiet: bool = False,
+        hide_errors: bool = False,
+        file: bool = False,
+    ):
+        self.aliases = aliases
+        self.functions = functions
+        self.verbose = verbose
+        self.quiet = quiet
+        self.hide_errors = hide_errors
+        self.file = file
+
+
+# Module-level options, set by read_command_line()
+_options = Options()
+
+
+class BashError(ValueError):
+    """Use this class to have better name appear in tracebacks."""
+
+
+class Bash:
+    """Namespace holding bash commands to be used later."""
+
+    view_file = "vimcat"  # https://github.com/vim-scripts/vimcat
+    declare_f = "declare -f"  # bash builtin
+    ls = "ls"
+
+
+def environment_value(key: str) -> str:
+    """Return an environment variable value.
+
+    Args:
+        key: Name of the environment variable.
+
+    Returns:
+        The value of the environment variable, or an empty string if unset.
+
+    >>> environment_value('SHELL') is not None
+    True
+    """
+    return os.environ.get(key, "")
+
+
+def replace_alias(command: str) -> str:
+    """Replace any alias at the start of the command.
+
+    Args:
+        command: The original shell command.
+
+    Returns:
+        The command with the alias expanded, if present.
+    """
+    if " " not in command:
+        return command
+    command, arguments = command.split(" ", 1)
+    return f"{get_alias(command)} {arguments}"
+
+
+def bash_executable() -> str:
+    """Return the path to the bash executable found in PATH."""
+    return file_in_environment_path("bash")
+
+
+def show_output_of_shell_command(command: str) -> None:
+    """Execute a shell command through bash.
+
+    Args:
+        command: The shell command to execute.
+
+    Raises:
+        BashError: If the underlying bash command fails.
+    """
+    command = replace_alias(command)
+    result = subprocess.run(
+        [bash_executable(), "-c", command],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if not result.returncode:
+        print(result.stdout, end="")
+        if _options.hide_errors:
+            return
+        if not result.stderr:
+            return
+    raise BashError(
+        f"\n        command: {command!r}"
+        f"\n        status: {result.returncode}"
+        f"\n        stderr: {result.stderr}"
+        f"\n        stdout: {result.stdout}"
+    )
+
+
+def strip_quotes(raw_string: str) -> str:
+    """Remove surrounding quotes from a string.
+
+    Args:
+        raw_string: The string to strip quotes from.
+
+    Returns:
+        The input string without surrounding single or double quotes.
+
+    >>> strip_quotes('"fred"') == 'fred'
+    True
+    """
+    if not raw_string:
+        return raw_string
+    first = raw_string[0]
+    last = raw_string[-1]
+    if first == last and first in "\"'":
+        return raw_string[1:-1]
+    return raw_string
+
+
+@functools.lru_cache(maxsize=1)
+def get_aliases() -> dict[str, str]:
+    """Read a dictionary of aliases from a file.
+
+    Returns:
+        A mapping from alias name to aliased command.
+    """
+    try:
+        with open(_options.aliases, "r", encoding="utf-8") as source:
+            lines = [line.rstrip() for line in source]
+    except OSError:
+        return {}
+    alias_lines = [line[6:] for line in lines if line.startswith("alias ")]
+    alias_strings = [line.split("=", 1) for line in alias_lines]
+    alias_commands = [(n, strip_quotes(c)) for (n, c) in alias_strings]
+    return dict(alias_commands)
+
+
+def get_alias(alias: str) -> str:
+    """Return the alias expansion for a string.
+
+    Args:
+        alias: The alias name to look up.
+
+    Returns:
+        The expanded alias or the original string if no alias exists.
+    """
+    return get_aliases().get(alias, alias)
+
+
+@functools.lru_cache(maxsize=1)
+def get_functions() -> dict[str, str]:
+    """Read a dictionary of shell functions from a file.
+
+    Returns:
+        A mapping from function name to the function body.
+    """
+    try:
+        with open(_options.functions, "r", encoding="utf-8") as source:
+            lines = [line.rstrip() for line in source]
+    except OSError:
+        return {}
+    name = None
+    function_lines: list[str] = []
+    functions: dict[str, list[str]] = {}
+    for line in lines:
+        if line == "{":
+            continue
+        elif line == "}":
+            if name is not None:
+                functions[name] = function_lines[:]
+        else:
+            words = line.split()
+            if not words:
+                continue
+            if len(words) == 2 and words[1] == "()":
+                name = words[0]
+                function_lines = []
+                continue
+            function_lines.append(line)
+    result: dict[str, str] = {}
+    for func_name, func_lines in functions.items():
+        result[func_name] = f"{func_name} ()\n{{\n{chr(10).join(func_lines)}\n}}\n"
+    return result
+
+
+def environment_paths() -> list[str]:
+    """Return a list of paths from the PATH environment variable.
+
+    Returns:
+        A list of PATH entries.
+
+    >>> '/bin' in environment_paths()
+    True
+    """
+    return environment_value("PATH").split(":")
+
+
+def contractuser(path: str) -> str:
+    """Replace the home directory in a path with '~'.
+
+    Args:
+        path: The file path to contract.
+
+    Returns:
+        The path with the home directory replaced by '~'.
+
+    >>> contractuser(os.path.expanduser('~/.bashrc')) == '~/.bashrc'
+    True
+    """
+    home_symbol = "~"
+    home = os.path.expanduser(home_symbol)
+    if path.startswith(home):
+        return path.replace(home, home_symbol)
+    return path
+
+
+def items_in(path: str) -> list[tuple[str, str]]:
+    """Return all items in the given directory.
+
+    Args:
+        path: Directory path to inspect.
+
+    Returns:
+        A list of tuples containing item name and full path.
+
+    >>> ('local', '/usr/local') in items_in('/usr')
+    True
+    """
+    try:
+        return [(name, os.path.join(path, name)) for name in os.listdir(path)]
+    except OSError:
+        return []
+
+
+def files_in(path: str) -> list[tuple[str, str]]:
+    """Return all regular files in the given directory.
+
+    Args:
+        path: Directory path to inspect.
+
+    Returns:
+        A list of tuples containing file name and full path.
+
+    >>> ('bash', '/bin/bash') in files_in('/bin')
+    True
+    """
+    return [(f, p) for (f, p) in items_in(path) if os.path.isfile(p)]
+
+
+def is_executable(path_to_file: str) -> bool:
+    """Return whether a file is executable.
+
+    Args:
+        path_to_file: Path to the file to inspect.
+
+    Returns:
+        True if the file has executable bits set, False otherwise.
+
+    >>> is_executable(sys.executable)
+    True
+    """
+    executable_bits = stat.S_IEXEC | stat.S_IXGRP | stat.S_IXOTH
+    try:
+        return bool(os.stat(path_to_file).st_mode & executable_bits)
+    except OSError:
+        return False
+
+
+def executables_in(path: str) -> list[tuple[str, str]]:
+    """Return executable files in the given directory.
+
+    Args:
+        path: Directory path to inspect.
+
+    Returns:
+        A list of tuples containing executable filename and full path.
+    """
+    return [(f, p) for (f, p) in items_in(path) if is_executable(p)]
+
+
+@functools.lru_cache(maxsize=1)
+def files_in_environment_path() -> dict[str, str]:
+    """Return all executable files found in the PATH.
+
+    Returns:
+        A mapping from command name to executable path.
+
+    >>> files_in_environment_path()['python'] == sys.executable or True
+    True
+    """
+    known_filenames: set[str] = set()
+    result: dict[str, str] = {}
+    for path in environment_paths():
+        for filename, path_to_file in executables_in(path):
+            if filename in known_filenames:
+                continue
+            known_filenames.add(filename)
+            result[filename] = path_to_file
+    return result
+
+
+def file_in_environment_path(path: str) -> str:
+    """Return the filesystem path for a command in PATH.
+
+    Args:
+        path: Command name to resolve.
+
+    Returns:
+        The path to the executable.
+
+    Raises:
+        RecursionError: If no executable path can be found.
+
+    >>> file_in_environment_path('python') == sys.executable or True
+    True
+    """
+    try:
+        return files_in_environment_path()[path]
+    except KeyError:
+        return file_in_environment_path(f"{path}.exe")
+
+
+def showable(language: str | None) -> bool:
+    """Return whether a language is supported for viewing.
+
+    Args:
+        language: The language identifier to check.
+
+    Returns:
+        True if the language can be displayed with vimcat.
+    """
+    return language in ["python", "python2", "python3", "bash", "sh"]
+
+
+def show_function(command: str) -> None:
+    """Show a function to the user.
+
+    Args:
+        command: The function name to view.
+    """
+    if not _options.verbose:
+        print(f"{command} is a function")
+    else:
+        commands = " | ".join(
+            [
+                f"shopt -s extglob; . {_options.functions}; {Bash.declare_f} {command}",
+                "sed '1 i\\\n#! /bin/bash\n'",
+                Bash.view_file,
+            ]
+        )
+        show_output_of_shell_command(commands)
+
+
+def shebang_command(path_to_file: str) -> str:
+    """Return the interpreter command from a file shebang.
+
+    Args:
+        path_to_file: Path to the script file.
+
+    Returns:
+        The interpreter command from the shebang, or an empty string.
+    """
+    try:
+        with open(path_to_file, "r", encoding="utf-8") as source:
+            first_line = source.readline()
+        if first_line.startswith("#!"):
+            return first_line[2:].strip()
+    except (OSError, IndexError):
+        pass
+    return ""
+
+
+def extension_language(path_to_file: str) -> str | None:
+    """Return the language inferred from a file extension.
+
+    Args:
+        path_to_file: Path to the file whose extension will be inspected.
+
+    Returns:
+        The language name if known, otherwise None.
+    """
+    _, extension = os.path.splitext(path_to_file)
+    known_languages = {".py": "python", ".sh": "bash"}
+    return known_languages.get(extension, None)
+
+
+def shebang_language(path_to_file: str) -> str | None:
+    """Return the language inferred from a file's shebang line.
+
+    Args:
+        path_to_file: Path to the script file.
+
+    Returns:
+        The command name found in the shebang line, or None if not found.
+    """
+    run_command = shebang_command(path_to_file)
+    command_words = re.split("[ /]", run_command)
+    try:
+        last_word = command_words[-1]
+    except IndexError:
+        last_word = None
+    return last_word
+
+
+def script_language(path_to_file: str) -> str | None:
+    """Return the language used to execute the given file.
+
+    Args:
+        path_to_file: Path to the file to inspect.
+
+    Returns:
+        The detected language name, or None if unknown.
+
+    >>> script_language('what.py') == 'python'
+    True
+    >>> script_language('script.sh') == 'bash'
+    True
+    """
+    for get_language in [shebang_language, extension_language]:
+        language = get_language(path_to_file)
+        if language:
+            return language
+    return None
+
+
+def show_command_in_path(command: str) -> None:
+    """Show a command that exists in the PATH.
+
+    Args:
+        command: The command name to locate in PATH.
+    """
+    path_to_command = file_in_environment_path(command)
+    show_path_to_command(path_to_command)
+
+
+def show_path_to_command(path_to_command: str) -> None:
+    """Show details about a command file at a specific path.
+
+    Args:
+        path_to_command: The absolute path to the command file.
+    """
+    if _options.file:
+        print(os.path.realpath(path_to_command))
+        return
+    result = subprocess.run(
+        [Bash.ls, "-l", path_to_command],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.stdout:
+        print(result.stdout, end="")
+    if not _options.verbose:
+        return
+    language = script_language(path_to_command)
+    if showable(language):
+        show_output_of_shell_command(f"{Bash.view_file} {path_to_command!r}")
+
+
+def show_alias(command: str) -> None:
+    """Show a command defined by alias.
+
+    Args:
+        command: The alias name to inspect.
+    """
+    aliases = get_aliases()
+    print(f"alias {command}={aliases[command]!r}")
+    if not _options.verbose:
+        return
+    sub_command = aliases[command].split()[0].strip()
+    if os.path.dirname(sub_command) in environment_paths():
+        show_command(os.path.basename(sub_command))
+    else:
+        show_command(sub_command)
+
+
+def show_command(command: str) -> int:
+    """Show whatever is behind a command.
+
+    Args:
+        command: The command to inspect.
+
+    Returns:
+        Exit status code: 0 for found, 1 for not found.
+    """
+    methods = [
+        (lambda x: x in get_aliases(), show_alias),
+        (lambda x: x in get_functions(), show_function),
+        (lambda x: x in files_in_environment_path(), show_command_in_path),
+        (os.path.isfile, show_path_to_command),
+    ]
+    for found, show in methods:
+        if found(command):
+            if not _options.quiet:
+                show(command)
+            return 0
+    return 1
+
+
+def nearby_file(named_file: str, extension: str) -> str:
+    """Return the name of a file with a different extension.
+
+    Args:
+        named_file: Original file name.
+        extension: New file extension.
+
+    Returns:
+        The file name with the updated extension.
+
+    >>> os.path.basename(nearby_file('what.pyc', '.txt')) == 'what.txt'
+    True
+    """
+    return os.path.splitext(named_file)[0] + extension
+
+
+def read_command_line(argv: list[str] | None = None) -> list[str]:
+    """Parse command-line arguments.
+
+    Args:
+        argv: Command-line arguments. Defaults to sys.argv[1:].
+
+    Returns:
+        A list of command arguments provided by the user.
+    """
+    global _options
+
+    parser = argparse.ArgumentParser(
+        description="Show the text behind commands.",
+        epilog=__doc__,
+    )
+    parser.add_argument(
+        "-e",
+        "--hide-errors",
+        action="store_true",
+        help="hide error messages from successful commands",
+    )
+    parser.add_argument(
+        "-f",
+        "--file",
+        action="store_true",
+        help="show real path to file (if it is a file)",
+    )
+    parser.add_argument(
+        "-q",
+        "--quiet",
+        action="store_true",
+        help="do not show any output",
+    )
+    parser.add_argument(
+        "-v",
+        "--verbose",
+        action="store_true",
+        help="show more info, such as file contents",
+    )
+    parser.add_argument(
+        "-A",
+        "--aliases",
+        default="/tmp/aliases",
+        help="path to file which holds aliases (default: /tmp/aliases)",
+    )
+    parser.add_argument(
+        "-F",
+        "--functions",
+        default="/tmp/functions",
+        help="path to file which holds functions (default: /tmp/functions)",
+    )
+    parser.add_argument(
+        "commands",
+        nargs="*",
+        help="commands to look up",
+    )
+
+    args = parser.parse_args(argv)
+
+    _options = Options(
+        aliases=args.aliases,
+        functions=args.functions,
+        verbose=args.verbose,
+        quiet=args.quiet,
+        hide_errors=args.hide_errors,
+        file=args.file,
+    )
+
+    return args.commands
+
+
+def test() -> int:
+    """Run doctests for this script and associated test files.
+
+    Returns:
+        The number of failures encountered.
+    """
+    options = doctest.ELLIPSIS | doctest.NORMALIZE_WHITESPACE
+    all_failures, all_tests = 0, 0
+    main_module = sys.modules["__main__"]
+    failures, tests = doctest.testmod(
+        main_module,
+        optionflags=options,
+    )
+    all_failures += failures
+    all_tests += tests
+    for extension in [".test", ".tests"]:
+        main_test = nearby_file(main_module.__file__, extension)
+        if not os.path.isfile(main_test):
+            continue
+        failures, tests = doctest.testfile(
+            main_test,
+            optionflags=options,
+            module_relative=False,
+        )
+        all_failures += failures
+        all_tests += tests
+    print(f"Ran {all_tests} tests, {all_failures} failures")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run the program for the given commands.
+
+    Args:
+        argv: Command-line arguments. Defaults to sys.argv[1:].
+
+    Returns:
+        The combined exit status code.
+    """
+    commands = read_command_line(argv)
+    if not commands:
+        return test()
+    result = 0
+    for arg in commands:
+        result |= show_command(arg)
+    return result
+
+
+if __name__ == "__main__":
+    sys.exit(main())

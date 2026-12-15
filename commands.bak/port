@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+
+# Without this command, using HOMEBREW_ARCH=x86_64 on Apple Silicon will fail with:
+# ```
+# Error: Cannot install in Homebrew on ARM processor in Intel default prefix (/usr/local)!
+# Please create a new installation in /opt/homebrew using one of the
+# "Alternative Installs" from:
+#   https://docs.brew.sh/Installation
+# You can migrate your previously installed formula list with:
+#   brew bundle dump
+# brew on desired architecture
+# ```
+
+function __port() (
+	source "$DOROTHY/sources/bash.bash"
+
+        PORT_PREFIX=/opt/local
+	# get the homebrew binary
+	local port_bin=''
+	if [[ -n ${PORT_PREFIX-} ]]; then
+		port_bin="$PORT_PREFIX/bin/port"
+		if [[ ! -x $port_bin ]]; then
+			port_bin=''
+		fi
+	fi
+	function __port {
+		# if missing
+		if [[ -z $port_bin ]]; then
+			if is-mac; then
+				__print_style --error1='Homebrew is not installed.' --notice1=' Install it with: ' --code-notice1='setup-mac-brew' || return $?
+			else
+				__print_style --error1='Homebrew is not installed.' || return $?
+			fi
+			return 74 # EPROGUNAVAIL 74 RPC prog. not avail
+		fi
+		# execute
+			"$port_bin" "$@" || return $?
+	}
+
+)
+
+# fire if invoked standalone
+if [[ $0 == "${BASH_SOURCE[0]}" ]]; then
+	__port "$@"
+fi

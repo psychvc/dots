@@ -1,0 +1,70 @@
+# ~/.config/sysupdate/config.toml
+# SystemUpdater Configuration File
+
+[misc]
+# Minimum hours between protective Btrfs root snapshots (default: 12)
+cooldown_hours = 4
+
+# Maximum command timeout in seconds (default: 180)
+# command_timeout = 300
+
+[behavior]
+# Automatically reboot after updates if required by kernel or firmware (default: false)
+reboot = true
+
+# Hide live step progress and display only final summary and errors (default: false)
+quiet = true
+
+# Stream update command output live (default: false)
+verbose = true
+
+# Skip all modules requiring administrator (sudo) privileges (default: false)
+no_sudo = true
+
+# Skip protective Btrfs snapshot creation (default: false)
+no_snapshot = true
+
+# Do not record update runs in history (default: false)
+no_history = true
+
+[notifications]
+# Send desktop notifications on completion (Linux notify-send / macOS osascript)
+enabled = true
+only_on_error_or_reboot = true
+
+[modules]
+# Permanently disable selected module keys (run `sysupdate --list` to inspect keys)
+# disable = ["snap", "docker", "antigravity"]
+
+# Skip selected modules by default
+# skip = ["brew"]
+
+# Run only selected modules by default
+# only = ["dnf", "flatpak"]
+
+[categories]
+# Run only selected categories by default (e.g. "system", "containers", "dev", "gaming")
+# only = ["system", "dev"]
+
+# Skip selected categories by default
+# skip = ["gaming"]
+
+[git]
+# List of local git repositories to pull during the update
+repos = [
+     "~/.dotfiles",
+#     "~/Projects/my-app",
+     "~/.config/nvim"
+ ]
+
+[pre_commands]
+# Custom shell commands executed before system update starts
+# "Clean temporary files" = "rm -rf /tmp/build-cache-*"
+
+[commands]
+# Custom update commands executed alongside modules
+# "Update custom tool" = "my-custom-cli update"
+
+[post_commands]
+# Custom shell commands executed after all updates finish
+# "Update desktop database" = "update-desktop-database ~/.local/share/applications"

@@ -1,0 +1,21 @@
+GEM
+  remote: https://rubygems.org/
+  specs:
+    multimarkdown (4.5.0.2)
+      bundler
+    rmultimarkdown (6.7.0.2)
+
+PLATFORMS
+  arm64-darwin-27
+  ruby
+
+DEPENDENCIES
+  multimarkdown (>= 4.5)
+  rmultimarkdown (>= 6.7)
+
+CHECKSUMS
+  multimarkdown (4.5.0.2) sha256=6cf6398a018e89c432a24cb4134908a714e75b461b18f480e6fd7e6d992789b1
+  rmultimarkdown (6.7.0.2) sha256=995f1be47916966c8d8752ab9f72276b6e3632592216b205229d87696b40c485
+
+BUNDLED WITH
+  4.2.0.dev
