@@ -135,7 +135,7 @@ function fetch_() (
 		# > curl --silent --show-error --write-out '%{http_code}' 'https://www.google.com' | :
 		# curl: (56) Failure writing output to destination, passed 1378 returned 0
 		# [56]
-		{ curl "${options[@]}" "$option_url" || __to_sigpipe 23 56; } || __log_failure || return $?
+		{ /usr/bin/curl "${options[@]}" "$option_url" || __to_sigpipe 23 56; } || __log_failure || return $?
 	}
 
 	function __fetch_status {

@@ -261,7 +261,7 @@ abbr --add conda --function __lazy_init_conda
 
 function __lazy_init_cargo -d 'lazy initialize cargo'
   abbr --erase cargo; functions --erase __lazy_init_cargo
-  sh "$HOME/.cargo/env"
+  sh "$HOME/.local/share/.cargo/env.fish"
   echo "cargo"
 end
 abbr --add cargo --function __lazy_init_cargo
@@ -368,3 +368,52 @@ end
 function rpi-imager
  '/Applications/Raspberry Pi Imager.app/Contents/bin/rpi-imager'
 end
+
+function pt
+   command /opt/local/bin/port $argv
+  if test $status = 0
+    switch $argv[(count $argv)]
+      case '-*'
+      case '*'
+        sudo /opt/local/bin/port $argv[(count $argv)]
+        return
+    end
+  end
+end
+
+function lch
+ command /bin/launchctl $argv
+  if test $status = 0
+    switch $argv[(count $argv)]
+      case '-*'
+      case '*'
+        sudo /bin/launchctl $argv[(count $argv)]
+        return
+    end
+  end
+end
+
+function chmod
+ if test $argv[1]
+  set chmod -R ugoa+rX $argv[1]   
+else
+  set chmod +x $argv[1] 
+ end
+end
+
+function sudo
+ command /usr/bin/sudo $argv
+  if test $status = 0
+    switch $argv[(count $argv)]
+      case '-*'
+      case '*'
+    if test $argv[1] = '--'
+      set SUDO_USER (/usr/bin/stat -f %Su /dev/console)
+           /usr/bin/sudo --user="$SUDO_USER" --set-home $argv[(count $argv)]
+        return
+     end
+    end
+  end
+end
+
+

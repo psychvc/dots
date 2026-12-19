@@ -5,7 +5,7 @@ source "${BASH_SOURCE%/*}/../lib/_"
 dotheader "KEYBOARD"
 
 require_installer package-manager
-require_installer langs/haskell
+require_installer lang-haskell
 
 function install_qmk_firmware() {
     dotlib_git_clone_recursive  \

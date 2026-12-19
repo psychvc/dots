@@ -77,3 +77,4 @@ export PATH
 # The original version is saved in .bash_profile.pysave
 PATH="/Library/Frameworks/Python.framework/Versions/3.15/bin:${PATH}"
 export PATH
+. "$HOME/.cargo/env"

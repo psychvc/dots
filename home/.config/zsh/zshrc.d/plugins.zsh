@@ -12,6 +12,8 @@ source ${ZDOTDIR}/vendor/antigen.zsh
 
 antigen bundle robbyrussell/oh-my-zsh plugins/git
 
+antigen bundle robbyrussell/oh-my-zsh plugins/fasd
+
 # what is this????
 if [ ! -f ~/.config/dotfiles/no-nvm ]; then
   antigen bundle robbyrussell/oh-my-zsh plugins/nvm
@@ -45,6 +47,7 @@ antigen bundle chrissicool/zsh-256color
 antigen apply
 
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
+[ -f /opt/homebrew/etc/profile.d/autojump.sh ] && . /opt/homebrew/etc/profile.d/autojump.sh
 
 eval "$(direnv hook zsh)"
 eval "$(fasd --init auto)"

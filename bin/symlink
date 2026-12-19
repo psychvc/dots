@@ -27,6 +27,7 @@ dot_symlink home/.vimrc.bundles ~/.vimrc.bundles
 
 dot_symlink shell/bashrc.sh                 ~/.bashrc
 dot_symlink shell/bash_profile.sh           ~/.bash_profile
+dot_symlink home/.config/omf           ~/.config/omf
 dot_symlink home/.config/macos-askpass      ~/.config/macos-askpass
 dot_symlink home/.dircolors.ansi-dark       ~/.dircolors
 dot_symlink home/.colors                    ~/.colors

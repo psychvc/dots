@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+
+plugin_dir="${BASH_SOURCE%/*}"
+
+if [[ "$HAS_BEEN_PLUGD" != "yes" ]]; then
+  source "$plugin_dir/sudo.plugin.bash"
+
+  HAS_BEEN_PLUGD="yes"
+fi
+
+
+for plugin_dir in "$plugin_dir[@]"; do
+  echo "$plugin_dir[@]" >> CONFIG_BASH_PLUGINS
+done

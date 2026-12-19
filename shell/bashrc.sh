@@ -1,6 +1,6 @@
 # shellcheck disable=SC2144,SC2148
 
-LASTCHANGE=$(dateround now)
+LASTCHANGE=$(date)
 
 export LASTCHANGE="$LASTCHANGE v056 @.bashrc"
 
@@ -33,14 +33,12 @@ fi
 
 export DOTFILES
 
-function rl() {
+function reload() {
   source "$DOROTHY/sources/environment.sh"
   source "$DOROTHY/sources/interactive.sh"
 }
 
-RELOAD=$(which rl)
-
-$RELOAD
+reload
 
 
 # Enable the subsequent settings only in interactive sessions
@@ -51,17 +49,17 @@ esac
 
 # function commands
 
-if [ -f $HOME/.lib.d/utils/cout.sh ]; then
- . "$HOME/.lib.d/utils/cout.sh"
-elif [ -f "$DOROTHY/lib.d/utils/cout.sh" ]; then
- . "$DOROTHY/lib.d/utils/cout.sh"
-fi
+#if [ -f $HOME/.lib.d/utils/cout.sh ]; then
+ #. "$HOME/.lib.d/utils/cout.sh"
+#elif [ -f "$DOROTHY/lib.d/utils/cout.sh" ]; then
+ #. "$DOROTHY/lib.d/utils/cout.sh"
+#fi
 
-if [ -f "$HOME/.lib.d/custom_cmds.sh" ]; then
-  . "$HOME/.lib.d/custom_cmds.sh"
-elif [ -f "$DOROTHY/lib.d/custom_cmds.sh" ]; then
- . "$DOROTHY/lib.d/custom_cmds.sh"
-fi
+#if [ -f "$HOME/.lib.d/custom_cmds.sh" ]; then
+ # . "$HOME/.lib.d/custom_cmds.sh"
+#elif [ -f "$DOROTHY/lib.d/custom_cmds.sh" ]; then
+ #. "$DOROTHY/lib.d/custom_cmds.sh"
+#fi
 
 if command -v dircolors >/dev/null 2>&1; then
   eval "$(dircolors ~/.dircolors)"
@@ -71,6 +69,12 @@ if [[ -f $HOME/.bash.d/init.sh ]]; then
    . "$HOME/.bash.d/init.sh"
 elif [[ -f $DOROTHY/bash.d/init.sh ]]; then
    . "$DOROTHY/bash.d/init.sh"
+fi
+
+if [[ -f $HOME/.plugin.d/_ ]]; then
+   . "$HOME/.plugin.d/_"
+elif [[ -f  $DOROTHY/plugin.d/_ ]]; then
+  . "$DOROTHY/plugin.d/_"
 fi
 
 
@@ -117,3 +121,4 @@ unset RANDOM
 ulimit -n 102400 2>/dev/null
 
 
+. "$HOME/.cargo/env"

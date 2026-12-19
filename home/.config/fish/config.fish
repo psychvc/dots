@@ -1,13 +1,16 @@
 set SUDO_ASKPASS (which askpass)
 set ASKPASS_FORCE_CLI 1
 
-fish_add_path /run/current-system/sw/bin /nix/var/nix/profiles/default/bin /opt/local/sbin /opt/local/bin /usr/local/bin /usr/bin /bin /usr/local/sbin /usr/sbin /sbin 
+#fish_add_path /run/current-system/sw/bin /nix/var/nix/profiles/default/bin /opt/local/sbin /opt/local/bin /usr/local/bin /usr/bin /bin /usr/local/sbin /usr/sbin /sbin 
 
-# eval (/opt/homebrew/bin/brew shellenv) 
+eval (/opt/homebrew/bin/brew shellenv) 
 
 set -gx DOTFILES $HOME/.dotfiles
 set -gx DOROTHY $DOTFILES
 set -gx PATH $DOTFILES/commands $PATH
+set -gx fish_path $HOME/.config/omf
+
+source $fish_path/init.fish
 
 addPATH $DOTFILES/commands
 
@@ -15,7 +18,6 @@ set -x LESS -XMcifR
 set -x TZ Europe/London
 
 source ~/.config/fish/custom.fish
-
 
 if status is-interactive && functions -q git_fzf_key_bindings
 	git_fzf_key_bindings
@@ -95,6 +97,10 @@ end
 
 if test -d $HOME/.antigen/bundles/chriskempson/base16-shell
   . ~/.antigen/bundles/chriskempson/base16-shell/profile_helper.fish 
+end
+
+if type -q fzf
+   source /opt/local/share/fzf/shell/key-bindings.fish
 end
 
 

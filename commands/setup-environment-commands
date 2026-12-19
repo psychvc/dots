@@ -51,7 +51,7 @@ function help {
 }
 
 # arguments
-option_shell='' # shared by env.bash, as it is handled by a trap, we cannot pass arguments to it. SHELL is taken, it is the login shell
+option_shell='$shell' # shared by env.bash, as it is handled by a trap, we cannot pass arguments to it. SHELL is taken, it is the login shell
 option_verbose=''
 option_debug='no'
 option_blank='no'
@@ -560,9 +560,9 @@ export XDG_CONFIG_DIRS="${XDG_CONFIG_DIRS:-"$XDG_CONFIG_HOME:/etc/xdg"}"
 # Should we prefer XDG?
 export PREFER_XDG
 if [[ $DOROTHY == "$HOME/.dorothy" ]]; then
-	PREFER_XDG='no'
-else
 	PREFER_XDG='yes'
+else
+	PREFER_XDG='no'
 fi
 
 # XDG: flatpak
@@ -753,18 +753,19 @@ if [[ -n ${HOMEBREW_PREFIX-} && -x "${HOMEBREW_PREFIX-}/bin/brew" ]]; then
 				p=''
 			fi
 		else
-			p="$HOMEBREW_PREFIX/opt/ruby@$HOMEBREW_RUBY_VERSION"
-			if [[ ! -d $p ]]; then
-				__print_lines "# specified [HOMEBREW_RUBY_VERSION = $HOMEBREW_RUBY_VERSION] was not found at $p" >&2
-				p=''
-			fi
+                        p="$HOMEBREW_PREFIX/Cellar/portable-ruby/$HOMEBREW_RUBY_VERSION"  # /opt/homebrew/Cellar/portable-ruby/4.0.10
+                        if [[ ! -d $p ]]; then
+                                __print_lines "# specified [HOMEBREW_RUBY_VERSION = $HOMEBREW_RUBY_VERSION] was not found at $p" >&2
+                                p=''
+                        fi
 		fi
+
 		if [[ -n $p ]]; then
 			__add_prefix_directory "$p"
 		fi
 	else
 		# add them all, excluding special paths
-		rubydirs=("$HOMEBREW_PREFIX/opt/ruby"*'/bin')
+		rubydirs=("$HOMEBREW_CELLAR/portable-ruby/"*'/bin')
 		for rubydir in "${rubydirs[@]}"; do
 			PATH="$rubydir:$PATH"
 			__add_ruby_gem "$rubydir/gem"
@@ -776,6 +777,8 @@ if [[ -n ${HOMEBREW_PREFIX-} && -x "${HOMEBREW_PREFIX-}/bin/brew" ]]; then
 	for nodedir in "${nodedirs[@]}"; do
 		PATH="$nodedir:$PATH"
 	done
+   
+        
 
 	# Python
 	# There use to be some very complex logic here to handle `python`, `pip`, and `pipx`
@@ -837,10 +840,10 @@ fi
 
 # PATH: Rust
 if [[ -z ${RUSTUP_HOME-} && -d "$HOME/.rustup" ]]; then
-	export RUSTUP_HOME="$HOME/.rustup"
+	export RUSTUP_HOME="$XDG_DATA_HOME/rustup"
 fi
 if [[ -z ${CARGO_HOME-} && -d "$HOME/.cargo" ]]; then
-	export CARGO_HOME="$HOME/.cargo"
+	export CARGO_HOME="$XDG_DATA_HOME/cargo"
 fi
 if [[ -n ${CARGO_HOME-} ]]; then
 	__mkdirp "$CARGO_HOME"

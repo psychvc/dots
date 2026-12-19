@@ -23,7 +23,7 @@
 
 export DOROTHY
 export NVM_DIR="$HOME/.nvm"
-export HOMEBREW_RUBY_VERSION='4.0'
+export HOMEBREW_RUBY_VERSION='4.0.10'
 export BASH_PRINTF_Q_ESCAPES_TILDE='yes'
 export ALSA_CONFIG_PATH="$XDG_CONFIG_HOME/alsa/asoundrc"
 export ANDROID_SDK_HOME="${XDG_CONFIG_HOME:-$HOME/.config}/android"

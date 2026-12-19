@@ -612,12 +612,13 @@ function dorothy_() (
 
 	function relocate_dorothy_if_necessary {
 		# move if necessary
-		if [[ -d $DOROTHY || -d "$XDG_DATA_HOME/dorothy" ]] && __command_exists -- fs-move; then
+		if [[ -d $DOROTHY || -d "$HOME/.dorothy" ]] && __command_exists -- fs-move; then
 			# the symlink means we don't have to update PATH
 			if [[ $option_xdg == 'yes' ]]; then
-				fs-move --symlink -- "$DOROTHY" "$XDG_DATA_HOME/dorothy"
+				fs-move --symlink -- "$DOROTHY" "$HOME/.dotfiles"
 			elif [[ $option_xdg == 'no' ]]; then
-				fs-move --symlink -- "$HOME/.local/share/dorothy" "$XDG_DATA_HOME/dorothy" "$DOROTHY"
+			 fs-move --symlink -- "$HOME/.dotfiles" "$DOROTHY"	
+       #fs-move --symlink -- "$HOME/.local/share/dorothy" "$XDG_DATA_HOME/dorothy" "$DOROTHY"
 			else
 				# invalid option_xdg value
 				return 76 # EPROCUNAVAIL 76 Bad procedure for program
@@ -899,7 +900,6 @@ function dorothy_() (
 		__print_style --h1='Install Dorothy'
 
 		# pre-requisites
-		ensure_dorothy_configured
 		ensure_minimal_dependencies
 
 		# action
@@ -976,7 +976,6 @@ function dorothy_() (
 		done
 
 		# pre-requisites
-		ensure_dorothy_configured
 		ensure_minimal_dependencies
 
 		# ensure
@@ -1141,7 +1140,6 @@ function dorothy_() (
 
 		# action
 		ensure_permissions_configured
-		git-helper review --path="$DOROTHY/user" || :
 		git-helper review --path="$DOROTHY" || :
 
 		# done
@@ -1150,7 +1148,7 @@ function dorothy_() (
 
 	function __get_themes {
 		__print_lines 'system' || return $?
-		fs-path --no-parents --no-extensions -- "$DOROTHY/themes/"*.* "$DOROTHY/user/themes/"*.* | echo-unique --stdin || return $?
+		fs-path --no-parents --no-extensions -- "$DOROTHY/themes/"*.*  | echo-unique --stdin || return $?
 	}
 	function act_theme {
 		__unrecognised_arguments "$@" || return $?
@@ -1195,7 +1193,6 @@ function dorothy_() (
 		__print_style --h1='Dorothy Development'
 
 		# pre-requisites
-                ensure_dorothy_configured
 		ensure_development_dependencies --upgrade="$upgrade"
 
 		# done
@@ -1248,7 +1245,6 @@ function dorothy_() (
 		__print_style --h1="Dorothy $intent"
 
 		# pre-requisites
-		ensure_dorothy_configured
 		ensure_development_dependencies --upgrade="$upgrade"
 		source "$DOROTHY/sources/ripgrep.bash"
 
@@ -1297,14 +1293,6 @@ function dorothy_() (
 				"$DOROTHY/commands.beta/"
 				"$DOROTHY/commands.deprecated/"
 			)
-			if [[ -d "$DOROTHY/user" ]]; then
-				if [[ -d "$DOROTHY/user/commands" ]]; then
-					scan_paths+=("$DOROTHY/user/commands/")
-				fi
-				if [[ -d "$DOROTHY/user/commands.local" ]]; then
-					scan_paths+=("$DOROTHY/user/commands.local/")
-				fi
-			fi
 
 			# @todo search for unsafe [[ .. ]]  usage
 			# ^\s+\[\[.+\](\s*#.+)?$
@@ -1344,11 +1332,11 @@ function dorothy_() (
 
 			# nushell linting
 			# NOTE: this is disabled because there isn't actually a functioning linter for nushell yet
-			# __split --target={commands} --no-zero-length --invoke=try -- \
-			# 	rg --files-with-matches --sortr modified --regexp="^[#][!]/usr/bin/env nu" "${scan_paths[@]}"
-			# for filepath in "${commands[@]}"; do
-			# 	nu -c "nu-check -d \"$filepath\"" >/dev/null || __lint_status=$?
-			# done
+			 __split --target={commands} --no-zero-length --invoke=try -- \
+			 	rg --files-with-matches --sortr modified --regexp="^[#][!]/usr/bin/env nu" "${scan_paths[@]}"
+			 for filepath in "${commands[@]}"; do
+			 	nu -c "nu-check -d \"$filepath\"" >/dev/null || __lint_status=$?
+			 done
 		fi
 
 		# adjust for ci
@@ -1462,11 +1450,11 @@ function dorothy_() (
 		fi
 
 		# run relevant debugs
-		# __print_lines '' 'debug-terminal-stdin:'
-		# debug-terminal-stdin || :
-		# __print_lines '' 'debug-terminal-tty:'
-		# debug-terminal-tty || :
-		# __print_lines ''
+		__print_lines '' 'debug-terminal-stdin:'
+		 debug-terminal-stdin || :
+		 __print_lines '' 'debug-terminal-tty:'
+		 debug-terminal-tty || :
+		 __print_lines ''
 
 		# prepare scan paths
 		local scan_paths=(
@@ -1474,9 +1462,6 @@ function dorothy_() (
 			"$DOROTHY/commands.beta/"
 			# "$DOROTHY/commands.deprecated/" <-- don't run deprecated tests, as that will cause deprecated warnings, which cases dorothy-warnings test to fail
 		)
-			if [[ -d "$DOROTHY/user/commands.local" ]]; then
-				scan_paths+=("$DOROTHY/user/commands.local/")
-			fi
 		# run tests on commands that have them
 		local commands=()
 		if [[ ${#only[@]} -ne 0 ]]; then
